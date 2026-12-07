@@ -29,13 +29,13 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();refreshEta();if(submit.disabled)return;sending=true;submit.disabled=true;lastReceipt='';
   const data=new FormData(form),customer=String(data.get('customer')).trim(),contact=String(data.get('contact')).trim(),note=String(data.get('note')||''),items=lines();
-  const summary=items.map(x=>{const v=variants.find(v=>v.id===x.sku);return x.qty+' × Nr '+productNumbers[x.sku.split(':')[0]]+' '+v.name+' · '+v.size_label+' · '+colors[x.color][0]+' · '+money(v.price*x.qty)}).join('\n');
-  const total=items.reduce((sum,x)=>sum+variants.find(v=>v.id===x.sku).price*x.qty,0);
+  let summary=items.map(x=>{const v=variants.find(v=>v.id===x.sku);return x.qty+' × Nr '+productNumbers[x.sku.split(':')[0]]+' '+v.name+' · '+v.size_label+' · '+colors[x.color][0]+' · '+money(v.price*x.qty)}).join('\n');
+  let total; const lotta=document.querySelector('#lotta-discount').checked;
   let id;
-  try{id=await VV.rpc('vv_submit',{p_customer:customer,p_contact:contact,p_note:note,p_lines:items})}
+  try{const result=await VV.rpc('vv_submit_lotta',{p_customer:customer,p_contact:contact,p_note:note,p_lines:items,p_lotta:lotta});id=result.id;total=Number(result.total);summary=result.lines.map(x=>x.qty+' × Nr '+productNumbers[x.sku.split(':')[0]]+' '+x.name+' · '+x.size+' · '+colors[x.color][0]+' · '+money(x.unit_price*x.qty)).join('\n');if(Number(result.discount)>0)summary+='\nLotta-rabatt (10 %): −'+money(Number(result.discount));}
   catch(err){sending=false;status.textContent='Förfrågan skickades inte: '+err.message;refreshEta();return}
   // The database is the source of truth. Never resubmit the order if its email alert fails.
-  basket=[];render();form.reset();
+  basket=[];document.querySelector('#lotta-discount').checked=false;render();form.reset();
   lastReceipt='Förfrågan mottagen! Referens: '+id.slice(0,8).toUpperCase()+'. Vi bekräftar pris och leverans 18–20 december personligen.';
   status.textContent=lastReceipt;
   showReceipt(id,customer,contact,note,summary,total);
