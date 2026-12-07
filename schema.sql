@@ -5,14 +5,14 @@ create table public.vv_settings(id int primary key check(id=1), daily_hours nume
 insert into public.vv_settings(id) values(1);
 create table public.vv_variants(id text primary key, name text not null, size_label text not null, colors text[] not null, price int not null check(price>=0), minutes int check(minutes>0), grams numeric check(grams>0), enabled boolean not null default true);
 insert into public.vv_variants(id,name,size_label,colors,price,minutes,grams) values
-('spiral:0','Spiralgran','Standard',array['white','green','red','gold'],99,null,null),
+('spiral:0','Spiralgran','Standard',array['white','green','red','gold'],79,null,null),
 ('angel:0','Ängelstaty','13 cm',array['pure','beige','gold'],89,168,null),
 ('gnome:0','Julgnom','Liten',array['brown','beige','black'],39,null,null),
 ('gnome:1','Julgnom','Mellan',array['brown','beige','black'],69,null,null),
-('design:0','Designgran','21 cm',array['oak','green','maroon'],199,426,null),
-('nativity:0','Heliga familjen','Standard',array['pure','beige','gold'],119,168,96),
+('design:0','Designgran','21 cm',array['oak','green','maroon'],159,426,null),
+('nativity:0','Heliga familjen','Standard',array['pure','beige','gold'],95,168,96),
 ('deer:0','Ren med LED-ljus','13,2 cm',array['pure','beige','brown'],79,84,null),
-('deer:1','Ren med LED-ljus','17,5 cm',array['pure','beige','brown'],119,168,null);
+('deer:1','Ren med LED-ljus','17,5 cm',array['pure','beige','brown'],95,168,null);
 create table public.vv_orders(id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(), customer text not null check(char_length(customer) between 1 and 100), contact text not null check(char_length(contact) between 1 and 180), note text not null default '' check(char_length(note)<=1000), lines jsonb not null, total integer not null check(total>=0), print_minutes integer check(print_minutes>=0), remaining_minutes integer check(remaining_minutes>=0), status text not null default 'pending' check(status in ('pending','queued','printing','ready','delivered','cancelled')), paid boolean not null default false, ready_on date, check(status not in ('queued','printing') or remaining_minutes is not null));
 alter table public.vv_admins enable row level security;
 alter table public.vv_settings enable row level security;
