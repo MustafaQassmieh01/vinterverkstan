@@ -13,19 +13,32 @@
  document.querySelectorAll('#products select').forEach(el=>el.dispatchEvent(new Event('change')));render();
  if(!lastReceipt)status.textContent=closed()?'Beställningstiden har gått ut.':settings.accepting?'Förfrågan är inte bindande. Betala via Swish efter bekräftelse.':'Beställningar är pausade. Du kan fortfarande dela önskelistan.';
  }catch(e){connected=false;status.textContent='Kunde inte hämta aktuell leveranstid. Dela önskelistan istället.';refreshEta()}}
+ function showReceipt(id,customer,contact,note,summary,total){
+  const ref=id.slice(0,8).toUpperCase(), amount=money(total);
+  const paymentText=['Hej Mustafa!','','Här är min order från Vinterverkstan.','Orderreferens: '+ref,'Namn: '+customer,'Kontakt: '+contact,'',summary,'','Preliminärt totalbelopp: '+amount,'Planerad leverans: 18–20 december 2026','Önskemål: '+(note||'Inga'),'','Swish: 0720243934','Betalning efter bekräftelse. Jag bifogar mitt betalningskvitto när betalningen är gjord.',''].join('\n');
+  document.querySelector('#receipt-ref').textContent=ref;
+  document.querySelector('#receipt-items').textContent=summary;
+  document.querySelector('#receipt-total').textContent=amount;
+  document.querySelector('#receipt-email').href='mailto:mustafa.qassmieh@gmail.com?subject='+encodeURIComponent('Vinterverkstan – Order '+ref)+'&body='+encodeURIComponent(paymentText);
+  async function copyText(value){try{await navigator.clipboard.writeText(value);toast('Kopierat')}catch{window.prompt('Kopiera:',value)}}
+  document.querySelector('#copy-swish').onclick=()=>copyText('0720243934');
+  document.querySelector('#copy-receipt').onclick=()=>copyText(paymentText);
+  const panel=document.querySelector('#payment-receipt');panel.hidden=false;panel.scrollIntoView({block:'nearest',behavior:'smooth'});
+ }
  async function notify(fields){const body=new URLSearchParams({'form-name':'order-request','bot-field':'',...fields});const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Notification HTTP '+response.status);}
  form.addEventListener('submit',async e=>{
   e.preventDefault();refreshEta();if(submit.disabled)return;sending=true;submit.disabled=true;lastReceipt='';
   const data=new FormData(form),customer=String(data.get('customer')).trim(),contact=String(data.get('contact')).trim(),note=String(data.get('note')||''),items=lines();
-  const summary=items.map(x=>{const v=variants.find(v=>v.id===x.sku);return x.qty+' × '+v.name+' · '+v.size_label+' · '+colors[x.color][0]+' · '+money(v.price*x.qty)}).join('\n');
+  const summary=items.map(x=>{const v=variants.find(v=>v.id===x.sku);return x.qty+' × Nr '+productNumbers[x.sku.split(':')[0]]+' '+v.name+' · '+v.size_label+' · '+colors[x.color][0]+' · '+money(v.price*x.qty)}).join('\n');
   const total=items.reduce((sum,x)=>sum+variants.find(v=>v.id===x.sku).price*x.qty,0);
   let id;
   try{id=await VV.rpc('vv_submit',{p_customer:customer,p_contact:contact,p_note:note,p_lines:items})}
   catch(err){sending=false;status.textContent='Förfrågan skickades inte: '+err.message;refreshEta();return}
   // The database is the source of truth. Never resubmit the order if its email alert fails.
   basket=[];render();form.reset();
-  lastReceipt='Förfrågan mottagen! Referens: '+id.slice(0,8)+'. Vi bekräftar pris och leverans 18–20 december personligen.';
+  lastReceipt='Förfrågan mottagen! Referens: '+id.slice(0,8).toUpperCase()+'. Vi bekräftar pris och leverans 18–20 december personligen.';
   status.textContent=lastReceipt;
+  showReceipt(id,customer,contact,note,summary,total);
   try{await notify({reference:id,customer,contact,email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)?contact:'',products:summary,total:money(total),note,delivery:'18–20 december 2026'})}
   catch(err){console.warn('Order saved; email notification submission failed:',err.message)}
   finally{sending=false;refreshEta()}
